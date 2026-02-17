@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { RiskBadge } from '@/components/ui/RiskBadge';
 import { Send, Edit, Eye, CheckCircle } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, RadialBarChart, RadialBar } from 'recharts';
-import { customers, stressTimelineData } from '@/data/mockData';
+import { customers, stressTimelineData, interventions } from '@/data/mockData';
 import { colors } from '@/styles/theme';
 
 export default function CustomerDetailPage() {
@@ -161,6 +161,122 @@ export default function CustomerDetailPage() {
             </ResponsiveContainer>
           </div>
         </div>
+
+        {/* Action Status Bar */}
+        {(() => {
+          const customerIntervention = interventions.find(i => i.customer_id === id);
+          if (customerIntervention) {
+            const baseTimestamp = new Date(customerIntervention.timestamp);
+            const pendingTime = new Date(baseTimestamp.getTime() - 3600000); // 1 hour before
+            const sentTime = new Date(baseTimestamp.getTime() - 1800000); // 30 mins before
+            const resolvedTime = baseTimestamp;
+            
+            // Determine which statuses to display based on current status
+            let statusHistory = [];
+            
+            if (customerIntervention.status === 'Pending') {
+              statusHistory = [
+                { status: 'Pending', timestamp: pendingTime, color: colors.amber, isCompleted: false }
+              ];
+            } else if (customerIntervention.status === 'Sent') {
+              statusHistory = [
+                { status: 'Pending', timestamp: pendingTime, color: colors.amber, isCompleted: true },
+                { status: 'Sent', timestamp: sentTime, color: colors.primary, isCompleted: false }
+              ];
+            } else if (customerIntervention.status === 'Resolved') {
+              statusHistory = [
+                { status: 'Pending', timestamp: pendingTime, color: colors.amber, isCompleted: true },
+                { status: 'Sent', timestamp: sentTime, color: colors.primary, isCompleted: true },
+                { status: 'Resolved', timestamp: resolvedTime, color: colors.green, isCompleted: true }
+              ];
+            }
+            
+            return (
+              <div style={{ background: colors.white, padding: '24px', borderRadius: '2px', border: `1px solid ${colors.gray200}`, marginBottom: '32px' }}>
+                <div style={{ marginBottom: '24px' }}>
+                  <div style={{ fontSize: '12px', color: colors.gray700, fontWeight: '600', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Latest Action
+                  </div>
+                  <div style={{ fontSize: '15px', fontWeight: '600', color: colors.darkBlue, marginBottom: '4px' }}>
+                    {customerIntervention.action}
+                  </div>
+                  <div style={{ fontSize: '12px', color: colors.gray700 }}>
+                    Trigger: {customerIntervention.trigger}
+                  </div>
+                </div>
+                
+                <div style={{ borderTop: `1px solid ${colors.gray200}`, paddingTop: '16px' }}>
+                  <div style={{ fontSize: '12px', color: colors.gray700, fontWeight: '600', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Status History
+                  </div>
+                  
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0px' }}>
+                    {statusHistory.map((item, index) => (
+                      <div key={index}>
+                        {/* Vertical Connector line */}
+                        {index > 0 && (
+                          <div style={{
+                            width: '2px',
+                            height: '12px',
+                            background: colors.gray300,
+                            marginLeft: '20px',
+                            marginBottom: '8px'
+                          }} />
+                        )}
+                        
+                        <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', marginBottom: '12px' }}>
+                          {/* Status Indicator Dot */}
+                          <div style={{
+                            minWidth: '40px',
+                            display: 'flex',
+                            justifyContent: 'center',
+                            paddingTop: '2px'
+                          }}>
+                            <div style={{
+                              width: '16px',
+                              height: '16px',
+                              borderRadius: '50%',
+                              background: item.isCompleted ? item.color : colors.gray300,
+                              border: `2px solid ${item.color}`,
+                              opacity: item.isCompleted ? 1 : 0.5
+                            }} />
+                          </div>
+                          
+                          {/* Content */}
+                          <div style={{ flex: 1, paddingTop: '0px' }}>
+                            <div style={{
+                              padding: '8px 12px',
+                              background: item.isCompleted ? `${item.color}10` : `${colors.gray200}10`,
+                              color: item.isCompleted ? item.color : colors.gray700,
+                              fontSize: '12px',
+                              fontWeight: '700',
+                              borderRadius: '2px',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.5px',
+                              marginBottom: '6px',
+                              border: `1px solid ${item.isCompleted ? item.color + '30' : colors.gray300}`,
+                              display: 'inline-block'
+                            }}>
+                              {item.status}
+                            </div>
+                            
+                            {/* Timestamp */}
+                            <div style={{ marginTop: '4px' }}>
+                              <div style={{ fontSize: '11px', color: colors.gray700 }}>
+                                {item.timestamp.toLocaleDateString()} at {item.timestamp.toLocaleTimeString()}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          }
+          return null;
+        })()}
 
         {/* Explainability Section */}
         <div style={{ background: colors.white, padding: '24px', borderRadius: '2px', border: `1px solid ${colors.gray200}`, marginBottom: '32px' }}>
